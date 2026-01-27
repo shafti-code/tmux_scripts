@@ -1,0 +1,38 @@
+#!/bin/bash
+if [[ $1 == "fake" ]]; then
+    proj="php"
+    prefix="fakebook"
+fi
+if [[ $2 == "api" ]]; then
+    php_path="$HOME/Projects/$proj/$prefix-api/"
+    name="$proj-api"
+    runcommand="docker compose up --wait && docker compose logs -f"
+    test="sorry bro i dont know how to make tests work yet"
+fi
+
+docker info
+if [[ $? != 0 ]]; then
+    docker desktop start
+fi
+
+tmux new-session -A -d -n code -s $name -c $php_path
+tmux send-keys -t $name:code "vim ." C-m
+
+if [[ $name == "$proj-api" ]]; then
+    tmux new-window -t $name -n docker -c $php_path 
+    tmux new-window -t $name -n testing -c $php_path
+    tmux new-window -t $name -n logs -c $php_path 
+    tmux send-keys -t $name:logs "$runcommand" C-m
+    tmux send-keys -t $name:testing "$test"
+elif [[ $name == "$proj-app" ]]; then
+    tmux new-window -t $name -n next -c $php_path 
+    tmux send-keys -t $name:next "$runcommand" C-m
+    tmux new-window -t $name -n countdown -c $php_path 
+fi
+tmux new-window -t $name -n git -c $php_path
+tmux switch-client -t $name:code
+
+if [[ !$TMUX ]]; then
+    tmux a
+fi
+
